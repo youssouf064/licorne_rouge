@@ -215,6 +215,75 @@
                 width: 100%;
             }
         }
+/* COMMENTAIRES */
+.comment-item {
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 12px;
+    background: #f5f6f8;
+}
+
+.comment-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.comment-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.comment-item p,
+.comment-reply p {
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+}
+
+.comment-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.comment-actions form {
+    margin: 0;
+}
+
+.comment-actions button,
+.reply-details summary {
+    border: none;
+    background: transparent;
+    color: #d62936;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 5px;
+}
+
+.comment-reply {
+    margin: 12px 0 0 28px;
+    padding: 10px;
+    border-left: 3px solid #d62936;
+    background: #fff;
+    border-radius: 8px;
+}
+
+.reply-details {
+    margin-top: 8px;
+}
+
+.reply-details summary {
+    display: inline-block;
+}
+
+.reply-details .comment-form {
+    margin-top: 8px;
+}
     </style>
 </head>
 
@@ -436,16 +505,82 @@
             <!-- Commentaires de cette publication -->
             <div class="comments">
 
-                {% for comment in comments %}
-                    {% if comment['post_id'] == post['id'] %}
+                {% for comment in comments if comment['post_id'] == post['id'] and not comment['parent_id'] %}
 
-                        <div class="comment-item">
+                    <div class="comment-item">
+                        <div class="comment-author">
+                            <img src="{{ url_for('static', filename='images/' ~ (comment['profile_pic'] or 'default.png')) }}"
+                                 alt="Photo de profil"
+                                 class="comment-avatar">
                             <strong>{{ comment['username'] }}</strong>
-                            <span>{{ comment['content'] }}</span>
-                            <small>{{ comment['date'] }}</small>
                         </div>
 
-                    {% endif %}
+                        <p>{{ comment['content'] }}</p>
+                        <small>{{ comment['date'] }}</small>
+
+                        <div class="comment-actions">
+                            <form action="{{ url_for('comment_like', comment_id=comment['id']) }}" method="post">
+                                <button type="submit">
+                                    {{ '❤️' if comment['user_liked'] else '🤍' }}
+                                    J'aime ({{ comment['like_count'] }})
+                                </button>
+                            </form>
+
+                            {% if current_user['id'] == comment['user_id'] or current_user['id'] == post['user_id'] %}
+                                <form action="{{ url_for('comment_delete', comment_id=comment['id']) }}"
+                                      method="post"
+                                      onsubmit="return confirm('Supprimer ce commentaire et ses réponses ?');">
+                                    <button type="submit">🗑️ Supprimer</button>
+                                </form>
+                            {% endif %}
+                        </div>
+
+                        <details class="reply-details">
+                            <summary>💬 Répondre</summary>
+                            <form action="{{ url_for('comment_reply', post_id=post['id'], parent_id=comment['id']) }}"
+                                  method="post"
+                                  class="comment-form">
+                                <input type="text" name="content"
+                                       placeholder="Écrire une réponse..."
+                                       maxlength="2000"
+                                       required>
+                                <button type="submit">Répondre</button>
+                            </form>
+                        </details>
+
+                        {% for reply in comments if reply['post_id'] == post['id'] and reply['parent_id'] == comment['id'] %}
+                            <div class="comment-reply">
+                                <div class="comment-author">
+                                    <img src="{{ url_for('static', filename='images/' ~ (reply['profile_pic'] or 'default.png')) }}"
+                                         alt="Photo de profil"
+                                         class="comment-avatar">
+                                    <strong>{{ reply['username'] }}</strong>
+                                </div>
+
+                                <p>{{ reply['content'] }}</p>
+                                <small>{{ reply['date'] }}</small>
+
+                                <div class="comment-actions">
+                                    <form action="{{ url_for('comment_like', comment_id=reply['id']) }}" method="post">
+                                        <button type="submit">
+                                            {{ '❤️' if reply['user_liked'] else '🤍' }}
+                                            J'aime ({{ reply['like_count'] }})
+                                        </button>
+                                    </form>
+
+                                    {% if current_user['id'] == reply['user_id'] or current_user['id'] == post['user_id'] %}
+                                        <form action="{{ url_for('comment_delete', comment_id=reply['id']) }}"
+                                              method="post"
+                                              onsubmit="return confirm('Supprimer cette réponse ?');">
+                                            <button type="submit">🗑️ Supprimer</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                    </div>
+
                 {% endfor %}
 
             </div>

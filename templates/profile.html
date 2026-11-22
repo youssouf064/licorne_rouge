@@ -127,6 +127,20 @@
                 {% endif %}
             </a>
             <a href="/messages/{{ user['id'] }}">💬 Message</a>
+
+            <form method="POST"
+                  action="{{ url_for('block_user', user_id=user['id']) }}"
+                  style="display:inline;"
+                  onsubmit="return confirm('{% if is_blocked %}Voulez-vous débloquer cet utilisateur ?{% else %}Voulez-vous vraiment bloquer cet utilisateur ?{% endif %}');">
+                <button type="submit"
+                        style="padding:10px 16px; border:0; border-radius:8px; background:#ad1725; color:white; cursor:pointer;">
+                    {% if is_blocked %}
+                        Débloquer
+                    {% else %}
+                        🚫 Bloquer
+                    {% endif %}
+                </button>
+            </form>
             {% endif %}
 
             <a href="/">Accueil</a>

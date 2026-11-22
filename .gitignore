@@ -14,3 +14,4 @@ sauvegardes/
 # Images ajoutées localement (sauf image par défaut)
 static/images/*
 !static/images/default.png
+.env
