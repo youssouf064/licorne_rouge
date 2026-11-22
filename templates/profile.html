@@ -84,7 +84,7 @@
 
     <div class="cover"
     {% if user['cover_pic'] %}
-    style="background-image:url('{{ url_for('static', filename='images/' + user['cover_pic']) }}')"
+    style="background-image:url('{{ user['cover_pic']|image_url }}')"
     {% endif %}>
     </div>
 
@@ -92,7 +92,7 @@
 
         {% if user['profile_pic'] %}
         <img class="profile-photo"
-        src="{{ url_for('static', filename='images/' + user['profile_pic']) }}">
+        src="{{ user['profile_pic']|image_url }}">
         {% else %}
         <div class="profile-photo" style="display:inline-flex;align-items:center;justify-content:center;font-size:45px;">👤</div>
         {% endif %}
@@ -158,7 +158,7 @@
 
         {% if post['image'] %}
         <img class="post-image"
-        src="{{ url_for('static', filename='images/' + post['image']) }}">
+        src="{{ post['image']|image_url }}">
         {% endif %}
 
         {% for comment in post['comments'] %}

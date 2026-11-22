@@ -15,3 +15,4 @@ sauvegardes/
 static/images/*
 !static/images/default.png
 .env
+templates_backup_*/

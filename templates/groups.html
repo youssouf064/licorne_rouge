@@ -197,7 +197,7 @@
 
             <div class="cover"
                 {% if group.cover_pic %}
-                style="background-image: url('{{ url_for('static', filename='images/' ~ group.cover_pic) }}')"
+                style="background-image: url('{{ group.cover_pic|image_url }}')"
                 {% endif %}>
             </div>
 
@@ -205,7 +205,7 @@
 
                 {% if group.profile_pic %}
                     <img class="group-logo"
-                         src="{{ url_for('static', filename='images/' ~ group.profile_pic) }}"
+                         src="{{ group.profile_pic|image_url }}"
                          alt="Photo du groupe">
                 {% else %}
                     <div class="group-logo"

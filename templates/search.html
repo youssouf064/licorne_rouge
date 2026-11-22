@@ -78,7 +78,7 @@
                     {% if user['profile_pic'] %}
                         <img
                             class="search-avatar"
-                            src="{{ url_for('static', filename='images/' + user['profile_pic']) }}"
+                            src="{{ user['profile_pic']|image_url }}"
                             alt="Photo de profil"
                         >
                     {% else %}

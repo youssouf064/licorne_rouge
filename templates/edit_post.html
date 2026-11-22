@@ -106,7 +106,7 @@
             {% if post['image'] %}
                 <p style="margin-top:15px;">Photo actuelle :</p>
                 <img class="current-image"
-                     src="{{ url_for('static', filename='images/' + post['image']) }}"
+                     src="{{ post['image']|image_url }}"
                      alt="Photo actuelle">
             {% endif %}
 

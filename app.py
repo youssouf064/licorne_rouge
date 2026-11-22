@@ -17,6 +17,9 @@ from flask import (
 )
 from flask_bcrypt import Bcrypt
 from werkzeug.utils import secure_filename
+import cloudinary
+import cloudinary.uploader
+import cloudinary.utils
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -447,6 +450,63 @@ def login_required(func):
     return wrapper
 
 
+# Configuration Cloudinary
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME")
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET")
+
+if all([CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET]):
+    cloudinary.config(
+        cloud_name=CLOUDINARY_CLOUD_NAME,
+        api_key=CLOUDINARY_API_KEY,
+        api_secret=CLOUDINARY_API_SECRET,
+        secure=True
+    )
+
+
+def image_url(image):
+    """Affiche une image Cloudinary ou une ancienne image locale."""
+    if not image:
+        return url_for("static", filename="images/default.png")
+
+    if str(image).startswith("licorne_rouge/"):
+        return cloudinary.utils.cloudinary_url(
+            image, secure=True
+        )[0]
+
+    if str(image).startswith(("https://", "http://")):
+        return image
+
+    return url_for("static", filename="images/" + os.path.basename(image))
+
+
+app.jinja_env.filters["image_url"] = image_url
+
+
+def delete_image(image):
+    """Supprime une image Cloudinary ou un ancien fichier local."""
+    if not image:
+        return
+
+    image = str(image)
+
+    if image.startswith("licorne_rouge/"):
+        try:
+            cloudinary.uploader.destroy(image, resource_type="image")
+        except Exception as error:
+            print("Erreur suppression Cloudinary :", type(error).__name__)
+        return
+
+    if image.startswith(("https://", "http://")):
+        return
+
+    filename = os.path.basename(image)
+    chemin = os.path.join(UPLOAD_FOLDER, filename)
+
+    if os.path.isfile(chemin):
+        os.remove(chemin)
+
+
 def save_image(file):
     if not file or not file.filename:
         return None
@@ -461,10 +521,17 @@ def save_image(file):
     if extension not in ALLOWED_EXTENSIONS:
         return None
 
-    filename = f"{uuid.uuid4().hex}.{extension}"
-    file.save(os.path.join(UPLOAD_FOLDER, filename))
+    if not all([CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET]):
+        raise RuntimeError("Configuration Cloudinary incomplète.")
 
-    return filename
+    result = cloudinary.uploader.upload(
+        file,
+        folder="licorne_rouge",
+        resource_type="image",
+        allowed_formats=list(ALLOWED_EXTENSIONS)
+    )
+
+    return result["public_id"]
 
 
 def notify(user_id, message):
@@ -779,9 +846,7 @@ def edit_post(post_id):
             con.close()
 
             if new_image:
-                chemin = os.path.join(UPLOAD_FOLDER, new_image)
-                if os.path.isfile(chemin):
-                    os.remove(chemin)
+                delete_image(new_image)
 
             raise
 
@@ -789,11 +854,7 @@ def edit_post(post_id):
 
         # Supprimer l'ancienne photo seulement après la mise à jour réussie.
         if new_image and post["image"]:
-            ancien_nom = os.path.basename(post["image"])
-            ancien_chemin = os.path.join(UPLOAD_FOLDER, ancien_nom)
-
-            if os.path.isfile(ancien_chemin):
-                os.remove(ancien_chemin)
+            delete_image(post["image"])
 
         return redirect(url_for("index"))
 
@@ -845,11 +906,7 @@ def delete_post(post_id):
 
     # Supprimer la photo après validation de la transaction.
     if post["image"]:
-        nom_image = os.path.basename(post["image"])
-        chemin = os.path.join(UPLOAD_FOLDER, nom_image)
-
-        if os.path.isfile(chemin):
-            os.remove(chemin)
+        delete_image(post["image"])
 
     return redirect(url_for("index"))
 
@@ -1367,6 +1424,14 @@ def edit_profile():
         ))
 
         con.commit()
+
+        # Supprimer les anciennes photos après la mise à jour réussie.
+        if new_profile and user["profile_pic"]:
+            delete_image(user["profile_pic"])
+
+        if new_cover and user["cover_pic"]:
+            delete_image(user["cover_pic"])
+
         session["username"] = username
         con.close()
 

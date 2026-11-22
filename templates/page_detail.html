@@ -242,7 +242,7 @@
 
         <div class="cover"
             {% if page['cover_pic'] %}
-            style="background-image:url('{{ url_for('static', filename='images/' + page['cover_pic']) }}')"
+            style="background-image:url('{{ page['cover_pic']|image_url }}')"
             {% endif %}>
         </div>
 
@@ -251,7 +251,7 @@
             <div class="identity">
                 {% if page['profile_pic'] %}
                 <img class="logo"
-                     src="{{ url_for('static', filename='images/' + page['profile_pic']) }}"
+                     src="{{ page['profile_pic']|image_url }}"
                      alt="Logo de la Page">
                 {% else %}
                 <div class="logo"></div>
@@ -338,7 +338,7 @@
 
                 {% if post['image'] %}
                 <img class="post-image"
-                     src="{{ url_for('static', filename='images/' + post['image']) }}"
+                     src="{{ post['image']|image_url }}"
                      alt="Publication">
                 {% endif %}
 

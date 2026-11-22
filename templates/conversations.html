@@ -181,7 +181,7 @@
 
             <div class="user-info">
                 <img
-                    src="{{ url_for('static', filename='images/' + (user['profile_pic'] or 'default.png')) }}"
+                    src="{{ (user['profile_pic'] or 'default.png')|image_url }}"
                     alt="Photo de profil"
                 >
 

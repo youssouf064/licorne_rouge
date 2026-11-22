@@ -322,7 +322,7 @@
         <div class="user-mini">
             {% if current_user and current_user['profile_pic'] %}
                 <img class="avatar-img"
-                     src="{{ url_for('static', filename='images/' + current_user['profile_pic']) }}"
+                     src="{{ current_user['profile_pic']|image_url }}"
                      alt="Profil">
             {% else %}
                 <div class="avatar">👤</div>
@@ -368,7 +368,7 @@
             <div class="composer-heading">
                 {% if current_user and current_user['profile_pic'] %}
                     <img class="avatar-img"
-                         src="{{ url_for('static', filename='images/' + current_user['profile_pic']) }}"
+                         src="{{ current_user['profile_pic']|image_url }}"
                          alt="Profil">
                 {% else %}
                     <div class="avatar">👤</div>
@@ -411,7 +411,7 @@
 
                 {% if post['profile_pic'] %}
                     <img class="avatar-img"
-                         src="{{ url_for('static', filename='images/' + post['profile_pic']) }}"
+                         src="{{ post['profile_pic']|image_url }}"
                          alt="Photo de {{ post['username'] }}">
                 {% else %}
                     <div class="avatar">👤</div>
@@ -446,7 +446,7 @@
 
             {% if post['image'] %}
                 <img class="post-image"
-                     src="{{ url_for('static', filename='images/' + post['image']) }}"
+                     src="{{ post['image']|image_url }}"
                      alt="Publication de {{ post['username'] }}">
             {% endif %}
 
@@ -509,7 +509,7 @@
 
                     <div class="comment-item">
                         <div class="comment-author">
-                            <img src="{{ url_for('static', filename='images/' ~ (comment['profile_pic'] or 'default.png')) }}"
+                            <img src="{{ (comment['profile_pic'] or 'default.png')|image_url }}"
                                  alt="Photo de profil"
                                  class="comment-avatar">
                             <strong>{{ comment['username'] }}</strong>
@@ -551,7 +551,7 @@
                         {% for reply in comments if reply['post_id'] == post['id'] and reply['parent_id'] == comment['id'] %}
                             <div class="comment-reply">
                                 <div class="comment-author">
-                                    <img src="{{ url_for('static', filename='images/' ~ (reply['profile_pic'] or 'default.png')) }}"
+                                    <img src="{{ (reply['profile_pic'] or 'default.png')|image_url }}"
                                          alt="Photo de profil"
                                          class="comment-avatar">
                                     <strong>{{ reply['username'] }}</strong>

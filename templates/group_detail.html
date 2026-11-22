@@ -223,7 +223,7 @@
 
         <div class="cover"
             {% if group.cover_pic %}
-            style="background-image: url('{{ url_for('static', filename='images/' ~ group.cover_pic) }}');"
+            style="background-image: url('{{ group.cover_pic|image_url }}');"
             {% endif %}>
         </div>
 
@@ -232,7 +232,7 @@
             <div class="identity">
                 {% if group.profile_pic %}
                     <img class="group-logo"
-                         src="{{ url_for('static', filename='images/' ~ group.profile_pic) }}"
+                         src="{{ group.profile_pic|image_url }}"
                          alt="Photo du groupe">
                 {% else %}
                     <div class="group-logo"></div>
@@ -382,7 +382,7 @@
                         <div class="post-header">
                             {% if post.user_profile_pic %}
                                 <img class="avatar"
-                                     src="{{ url_for('static', filename='images/' ~ post.user_profile_pic) }}"
+                                     src="{{ post.user_profile_pic|image_url }}"
                                      alt="Profil">
                             {% else %}
                                 <div class="avatar"></div>
@@ -400,7 +400,7 @@
 
                         {% if post.image %}
                             <img class="post-image"
-                                 src="{{ url_for('static', filename='images/' ~ post.image) }}"
+                                 src="{{ post.image|image_url }}"
                                  alt="Image de publication">
                         {% endif %}
 
@@ -479,7 +479,7 @@
 
                                     {% if comment.user_profile_pic %}
                                         <img
-                                            src="{{ url_for('static', filename='images/' ~ comment.user_profile_pic) }}"
+                                            src="{{ comment.user_profile_pic|image_url }}"
                                             alt="Profil"
                                             style="width:35px;height:35px;border-radius:50%;object-fit:cover;">
                                     {% else %}
