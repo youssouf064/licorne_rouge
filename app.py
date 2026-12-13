@@ -1235,15 +1235,16 @@ def comment_delete(comment_id):
     con.close()
     return redirect_back()
 
-
 # PROFIL UTILISATEUR
 @app.route("/profile/<int:user_id>")
 @login_required
 def profile(user_id):
     con = get_db()
+    current_id = session["user_id"]
 
     user = con.execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
+        "SELECT * FROM users WHERE id = ?",
+        (user_id,)
     ).fetchone()
 
     if not user:
@@ -1256,31 +1257,101 @@ def profile(user_id):
            OR (blocker_id = ? AND blocked_id = ?)
         LIMIT 1
     """, (
-        session["user_id"], user_id,
-        user_id, session["user_id"]
+        current_id, user_id,
+        user_id, current_id
     )).fetchone()
 
-    if blocked_between:
-        posts = []
-    else:
-        posts = con.execute(
-            "SELECT * FROM posts WHERE user_id = ? ORDER BY id DESC",
-            (user_id,)
-        ).fetchall()
+    posts = []
 
+    if not blocked_between:
+        posts = con.execute("""
+            SELECT
+                posts.*,
+                users.username,
+                users.profile_pic,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id) AS like_count,
+
+                (SELECT reaction FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND likes.user_id = ?
+                 ORDER BY id DESC LIMIT 1) AS user_reaction,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'like') AS count_like,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'love') AS count_love,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'haha') AS count_haha,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'wow') AS count_wow,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'sad') AS count_sad,
+
+                (SELECT COUNT(*) FROM likes
+                 WHERE likes.post_id = posts.id
+                 AND reaction = 'angry') AS count_angry
+
+            FROM posts
+            JOIN users ON users.id = posts.user_id
+            WHERE posts.user_id = ?
+            ORDER BY posts.id DESC
+        """, (current_id, user_id)).fetchall()
+
+    # Récupérer les commentaires et leurs réactions
+    post_ids = [post["id"] for post in posts]
+
+    if post_ids:
+        placeholders = ",".join("?" for _ in post_ids)
+
+        comments = con.execute(f"""
+            SELECT
+                comments.*,
+                users.username,
+                users.profile_pic,
+
+                (SELECT COUNT(*)
+                 FROM comment_likes cl
+                 WHERE cl.comment_id = comments.id) AS like_count,
+
+                EXISTS (
+                    SELECT 1
+                    FROM comment_likes cl
+                    WHERE cl.comment_id = comments.id
+                    AND cl.user_id = ?
+                ) AS user_liked
+
+            FROM comments
+            JOIN users ON users.id = comments.user_id
+            WHERE comments.post_id IN ({placeholders})
+            ORDER BY
+                COALESCE(comments.parent_id, comments.id),
+                comments.parent_id NULLS FIRST,
+                comments.id ASC
+        """, [current_id] + post_ids).fetchall()
+    else:
+        comments = []
+
+    # Associer les commentaires à chaque publication
     post_list = []
 
     for post in posts:
-        comments = con.execute("""
-            SELECT comments.*, users.username
-            FROM comments
-            JOIN users ON users.id = comments.user_id
-            WHERE comments.post_id = ?
-            ORDER BY comments.id ASC
-        """, (post["id"],)).fetchall()
-
         item = dict(post)
-        item["comments"] = comments
+        item["comments"] = [
+            dict(comment)
+            for comment in comments
+            if comment["post_id"] == post["id"]
+        ]
         post_list.append(item)
 
     followers = con.execute(
@@ -1296,12 +1367,18 @@ def profile(user_id):
     is_following = con.execute("""
         SELECT id FROM followers
         WHERE follower_id = ? AND following_id = ?
-    """, (session["user_id"], user_id)).fetchone()
+    """, (current_id, user_id)).fetchone()
 
     is_blocked = con.execute("""
         SELECT id FROM user_blocks
         WHERE blocker_id = ? AND blocked_id = ?
-    """, (session["user_id"], user_id)).fetchone()
+    """, (current_id, user_id)).fetchone()
+
+    current_user = con.execute("""
+        SELECT id, username, profile_pic
+        FROM users
+        WHERE id = ?
+    """, (current_id,)).fetchone()
 
     con.close()
 
@@ -1312,10 +1389,10 @@ def profile(user_id):
         followers=followers,
         following_count=following_count,
         is_following=bool(is_following),
-        is_blocked=bool(is_blocked)
+        is_blocked=bool(is_blocked),
+        current_user=current_user
     )
-
-
+    
 # BLOQUER / DEBLOQUER UN UTILISATEUR
 @app.route("/block/<int:user_id>", methods=["POST"])
 @login_required

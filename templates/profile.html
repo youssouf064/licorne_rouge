@@ -154,20 +154,196 @@
 
     {% for post in posts %}
     <article class="post">
-        <p>{{ post['content'] }}</p>
 
-        {% if post['image'] %}
-        <img class="post-image"
-        src="{{ post['image']|image_url }}">
+        <div class="post-header">
+            <strong>{{ post['username'] }}</strong>
+        </div>
+
+        {% if post['content'] %}
+            <p class="post-content">{{ post['content'] }}</p>
         {% endif %}
 
-        {% for comment in post['comments'] %}
-        <p><strong>{{ comment['username'] }}</strong>: {{ comment['content'] }}</p>
-        {% endfor %}
+        {% if post['image'] %}
+            <img class="post-image"
+                 src="{{ post['image']|image_url }}"
+                 alt="Publication de {{ post['username'] }}">
+        {% endif %}
+
+        <!-- COMPTEURS DES REACTIONS -->
+        <div class="post-stats">
+            <span>👍 {{ post['count_like'] }}</span>
+            <span>❤️ {{ post['count_love'] }}</span>
+            <span>😂 {{ post['count_haha'] }}</span>
+            <span>😮 {{ post['count_wow'] }}</span>
+            <span>😢 {{ post['count_sad'] }}</span>
+            <span>😡 {{ post['count_angry'] }}</span>
+            <strong>· {{ post['like_count'] }} réactions</strong>
+        </div>
+
+        <!-- BOUTONS DE REACTION -->
+        <div class="post-actions">
+
+            <form action="{{ url_for('react', post_id=post['id']) }}"
+                  method="POST"
+                  class="reaction-form">
+
+                <button type="submit" name="reaction" value="like">
+                    👍 J'aime
+                </button>
+
+                <button type="submit" name="reaction" value="love">
+                    ❤️ J'adore
+                </button>
+
+                <button type="submit" name="reaction" value="haha">
+                    😂 Haha
+                </button>
+
+                <button type="submit" name="reaction" value="wow">
+                    😮 Waouh
+                </button>
+
+                <button type="submit" name="reaction" value="sad">
+                    😢 Triste
+                </button>
+
+                <button type="submit" name="reaction" value="angry">
+                    😡 En colère
+                </button>
+
+                {% if post['user_reaction'] %}
+                <button type="submit" name="reaction" value="remove">
+                    Retirer ma réaction
+                </button>
+                {% endif %}
+
+            </form>
+
+            <a href="#comment-{{ post['id'] }}">💬 Commenter</a>
+
+        </div>
+
+        <!-- COMMENTAIRES -->
+        <div class="comments">
+
+            {% for comment in post['comments'] if not comment['parent_id'] %}
+
+            <div class="comment-item">
+
+                <div class="comment-author">
+                    <img src="{{ (comment['profile_pic'] or 'default.png')|image_url }}"
+                         alt="Photo de profil"
+                         class="comment-avatar">
+
+                    <strong>{{ comment['username'] }}</strong>
+                </div>
+
+                <p>{{ comment['content'] }}</p>
+                <small>{{ comment['date'] }}</small>
+
+                <div class="comment-actions">
+
+                    <form action="{{ url_for('comment_like', comment_id=comment['id']) }}"
+                          method="POST">
+                        <button type="submit">
+                            {{ '❤️' if comment['user_liked'] else '🤍' }}
+                            J'aime ({{ comment['like_count'] }})
+                        </button>
+                    </form>
+
+                    {% if current_user['id'] == comment['user_id'] or current_user['id'] == post['user_id'] %}
+                    <form action="{{ url_for('comment_delete', comment_id=comment['id']) }}"
+                          method="POST"
+                          onsubmit="return confirm('Supprimer ce commentaire et ses réponses ?');">
+                        <button type="submit">🗑️ Supprimer</button>
+                    </form>
+                    {% endif %}
+
+                </div>
+
+                <!-- REPONDRE -->
+                <details class="reply-details">
+                    <summary>💬 Répondre</summary>
+
+                    <form action="{{ url_for('comment_reply', post_id=post['id'], parent_id=comment['id']) }}"
+                          method="POST"
+                          class="comment-form">
+
+                        <input type="text"
+                               name="content"
+                               placeholder="Écrire une réponse..."
+                               maxlength="2000"
+                               required>
+
+                        <button type="submit">Répondre</button>
+                    </form>
+                </details>
+
+                <!-- AFFICHER LES REPONSES -->
+                {% for reply in post['comments'] if reply['parent_id'] == comment['id'] %}
+
+                <div class="comment-reply">
+
+                    <div class="comment-author">
+                        <img src="{{ (reply['profile_pic'] or 'default.png')|image_url }}"
+                             alt="Photo de profil"
+                             class="comment-avatar">
+
+                        <strong>{{ reply['username'] }}</strong>
+                    </div>
+
+                    <p>{{ reply['content'] }}</p>
+                    <small>{{ reply['date'] }}</small>
+
+                    <div class="comment-actions">
+
+                        <form action="{{ url_for('comment_like', comment_id=reply['id']) }}"
+                              method="POST">
+                            <button type="submit">
+                                {{ '❤️' if reply['user_liked'] else '🤍' }}
+                                J'aime ({{ reply['like_count'] }})
+                            </button>
+                        </form>
+
+                        {% if current_user['id'] == reply['user_id'] or current_user['id'] == post['user_id'] %}
+                        <form action="{{ url_for('comment_delete', comment_id=reply['id']) }}"
+                              method="POST"
+                              onsubmit="return confirm('Supprimer cette réponse ?');">
+                            <button type="submit">🗑️ Supprimer</button>
+                        </form>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+                {% endfor %}
+
+            </div>
+            {% endfor %}
+
+        </div>
+
+        <!-- AJOUTER UN COMMENTAIRE -->
+        <form id="comment-{{ post['id'] }}"
+              class="comment-form"
+              action="/comment/{{ post['id'] }}"
+              method="POST">
+
+            <input type="text"
+                   name="content"
+                   placeholder="Écrire un commentaire..."
+                   maxlength="2000"
+                   required>
+
+            <button type="submit">Envoyer</button>
+        </form>
+
     </article>
+
     {% else %}
-    <p>Aucune publication pour le moment.</p>
+        <p>Aucune publication pour le moment.</p>
     {% endfor %}
+
 </div>
 
 </body>

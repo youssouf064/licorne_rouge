@@ -16,3 +16,4 @@ static/images/*
 !static/images/default.png
 .env
 templates_backup_*/
+.env.avant_neon
